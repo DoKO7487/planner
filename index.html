@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ежедневник</title>
+<meta name="theme-color" content="#c8371e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ежедневник">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--pan:light-dark(#fff,#221e1b);--ink:light-dark(#141210,#eee9e3);--mut:light-dark(#6b655e,#a39b92);--line:light-dark(#e2ddd6,#36302c);--acc:light-dark(#c8371e,#d9472c);--hot:light-dark(#f8dcd5,#4a231b)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+html{scroll-padding-top:12px;scroll-behavior:smooth}
+.wrap{max-width:560px;margin:0 auto}
+header{background:var(--acc);color:#fff;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left))}
+.nav{display:flex;gap:8px;align-items:center}
+.brand{flex:1;font-weight:700}
+header button{background:rgba(255,255,255,.2);color:#fff;min-width:44px;font-size:22px;padding:0 12px}
+header #today{font-size:15px}
+h1{font-size:clamp(36px,11vw,52px);line-height:1.05;margin:14px 0 4px;font-weight:800;letter-spacing:-.01em}
+h1::first-letter{text-transform:uppercase}
+#dt{font-size:17px}
+.bar{height:10px;background:rgba(255,255,255,.3);border-radius:5px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#pct{font-size:14px;margin-top:6px}
+.jump{display:flex;gap:6px;margin-top:12px;overflow-x:auto}
+.jump a{flex:none;color:#fff;text-decoration:none;background:rgba(255,255,255,.16);border-radius:20px;padding:8px 14px;font-size:15px}
+main{padding:14px calc(12px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:grid;gap:12px}
+section{background:var(--pan);border-radius:14px;padding:14px 16px}
+h2{font-size:20px;margin:0;font-weight:700;line-height:1.2}
+h3{font-size:16px;margin:14px 0 4px}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 6px}
+.c{text-align:center}
+.ls{list-style:none;margin:4px 0 0;padding:0}
+.ls li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:48px}
+.ls li:first-child{border-top:0}
+.ls .empty{color:var(--mut);font-size:15px;padding:8px 0}
+.ck{display:grid;padding:9px;margin:-9px 0 -9px -9px;cursor:pointer;flex:none}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--mut);border-radius:7px;display:grid;place-content:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+input[type=checkbox]:checked::after{content:'';width:12px;height:7px;border:solid #fff;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+input,textarea,select{font:inherit;font-size:16px;color:inherit;border:0;background:transparent}
+.tx{width:100%;padding:10px 0}
+.t{flex:1;padding:10px 0;overflow-wrap:anywhere}
+.done .tx,.done .t{text-decoration:line-through;color:var(--mut)}
+.time{color:var(--acc);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;flex:none}
+.mv{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--mut)}
+.mv.hot{background:var(--hot);color:var(--acc)}
+button{font:inherit;cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:0 16px;color:inherit}
+.x{background:none;color:var(--mut);font-size:24px;min-width:44px;padding:0;flex:none}
+.pri{background:var(--acc);color:#fff;font-weight:700}
+.sec{background:var(--bg);color:var(--ink)}
+.wide{width:100%;margin-top:10px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+form input,.field{flex:1 1 calc(100% - 60px);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
+.field{display:block;width:100%;margin-top:4px}
+form .tm{flex:none;width:6.8em}
+#add .pri{font-size:22px;min-width:52px;padding:0 12px}
+#split{flex:1}
+.mic{display:none;place-items:center;width:44px;padding:0;background:var(--bg);color:var(--ink);flex:none}
+.hasmic .mic{display:grid}
+.mic.on{background:var(--acc);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.65}}
+.mic svg{width:20px;height:20px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.draft{background:var(--bg);border-radius:12px;padding:8px 12px 12px;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .pri{flex:1}
+details{margin-top:10px;border-top:1px solid var(--line)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--acc)}
+.back{background:var(--bg);color:var(--ink);font-size:14px;padding:0 12px;flex:none}
+select{display:block;width:100%;background:var(--bg);border-radius:10px;min-height:44px;padding:0 10px;margin:6px 0 10px}
+.clock{font-size:clamp(64px,20vw,88px);font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 2px}
+.focus .clock{color:var(--acc)}
+.tom{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.tom i{width:14px;height:14px;border-radius:4px;background:var(--acc)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg);color:var(--ink);border-radius:22px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+.lbl{display:block;font-weight:700;font-size:15px;margin-top:10px}
+.seg{display:flex;gap:6px;margin:12px 0 4px}
+.seg button{flex:1;background:var(--bg);color:var(--ink);padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pan);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats div{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.stats b{display:block;font-size:30px;line-height:1.1;font-weight:800;color:var(--ink)}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:14px;margin:8px 0}
+.br span{overflow-wrap:anywhere}
+.br i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--acc)}
+.rep ul{margin:0;padding-left:1.2em}
+.rep li{margin:3px 0}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin:4px 0}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--pan);border-radius:12px;padding:4px 4px 4px 16px;font-size:15px;min-height:44px;z-index:9}
+#toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
+#undo{background:none;color:inherit;font-weight:700;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="wrap">
+  <div class="nav"><span class="brand">Ежедневник</span><button id="today">Сегодня</button><button id="prev" aria-label="Предыдущий день">‹</button><button id="next" aria-label="Следующий день">›</button></div>
+  <h1 id="wd">&nbsp;</h1><div id="dt"></div>
+  <div class="bar"><i id="bar"></i></div><div id="pct"></div>
+  <nav class="jump"><a href="#s-tasks">Дела</a><a href="#s-focus">Фокус</a><a href="#s-diary">Дневник</a><a href="#s-sum">Сводка</a></nav>
+</div></header>
+<main class="wrap">
+  <section id="install" hidden>
+    <h2>Поставьте на экран «Домой»</h2>
+    <p class="hint">В Safari нажмите «Поделиться» → «На экран „Домой“». Так ежедневник откроется как приложение, без адресной строки, и будет работать без интернета.</p>
+  </section>
+  <section>
+    <h2>Три главных дела</h2>
+    <p class="hint">Сделайте их первыми — до почты и соцсетей.</p>
+    <ul class="ls" id="top"></ul>
+  </section>
+  <section id="s-tasks">
+    <h2>Задачи и встречи</h2>
+    <p class="hint">Невыполненное само переезжает на завтра. Цифра ×3 — сколько раз задача уже переезжала.</p>
+    <ul class="ls" id="tasks"></ul>
+    <form id="add">
+      <input id="nt" type="text" placeholder="Новая задача или несколько сразу" aria-label="Новая задача" autocomplete="off">
+      <button type="button" class="mic" data-mic="nt" aria-label="Надиктовать задачи"></button>
+      <input id="ntm" class="tm" type="time" aria-label="Время">
+      <button type="button" id="split" class="sec" hidden>Разбить на задачи</button>
+      <button class="pri" aria-label="Добавить задачу">+</button>
+    </form>
+    <div class="draft" id="draft" hidden>
+      <p class="hint">Разбил на задачи. Поправьте текст, уберите лишнее.</p>
+      <ul class="ls" id="dlist"></ul>
+      <div class="row"><button id="dsave" class="pri">Сохранить</button><button id="dcancel" class="sec">Отмена</button></div>
+    </div>
+    <details id="inboxBox" hidden><summary id="inboxSum">Разобрать</summary>
+      <p class="hint">Эти задачи переезжали больше 7 раз и больше не мозолят глаза в плане. Верните в план или удалите.</p>
+      <ul class="ls" id="inbox"></ul>
+    </details>
+  </section>
+  <section id="s-focus">
+    <h2>Фокус</h2>
+    <div class="clock" id="clock">25:00</div>
+    <p class="hint c" id="tmode"></p>
+    <select id="ftask" aria-label="Над чем работаю"></select>
+    <div class="row"><button id="tgo" class="pri">Старт</button><button id="treset" class="sec">Сброс</button></div>
+    <p class="hint c">Фокус-сессий за день: <b id="fcount">0</b></p>
+    <div class="tom" id="tom"></div>
+  </section>
+  <section>
+    <div class="hrow"><h2>Привычки</h2><button id="hedit" class="sec">Изменить</button></div>
+    <div class="chips" id="habits"></div>
+    <form id="hadd" hidden><input id="nh" type="text" placeholder="Новая привычка" aria-label="Новая привычка" autocomplete="off"><button class="pri">Добавить</button></form>
+  </section>
+  <section id="s-diary">
+    <h2>Дневник</h2>
+    <p class="hint">Что сделал, что понял. Пишите или наговаривайте по ходу дня.</p>
+    <form id="logf"><input id="lt" type="text" placeholder="Что сделал / что понял" aria-label="Запись в дневник" autocomplete="off"><button type="button" class="mic" data-mic="lt" aria-label="Надиктовать запись"></button><button class="pri">Сохранить</button></form>
+    <ul class="ls" id="log"></ul>
+  </section>
+  <section id="s-sum">
+    <h2>Сводка</h2>
+    <label class="lbl" for="goal">Главная цель</label>
+    <input id="goal" class="field" placeholder="Например: вырастить блог до 10 000 подписчиков" autocomplete="off">
+    <div class="seg" id="per"><button data-p="1" aria-pressed="false">День</button><button data-p="7" aria-pressed="true">Неделя</button><button data-p="30" aria-pressed="false">Месяц</button><button data-p="365" aria-pressed="false">Год</button></div>
+    <div id="stats"></div>
+  </section>
+  <section>
+    <h2>Копия данных</h2>
+    <p class="hint">Всё хранится только на этом телефоне. Раз в неделю сохраняйте копию в «Файлы» — с ней можно восстановить ежедневник на новом телефоне.</p>
+    <div class="row"><button id="exp" class="sec">Сохранить копию</button><button id="impb" class="sec">Восстановить</button></div>
+    <input id="imp" type="file" accept="application/json,.json" hidden>
+  </section>
+  <p class="foot" id="status">Данные хранятся на этом устройстве</p>
+</main>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">Отменить</button></div>
+<script>
+{
+const $=s=>document.querySelector(s), pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>key(new Date());
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const blank=()=>({top:['','',''],topDone:[false,false,false],habits:{},focus:0,fmin:{},note:'',log:[]});
+const fill=o=>Object.assign(blank(),clone(o||{}));
+const P='planner:';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(P+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){toast('Память телефона заполнена — не сохранилось',false)}};
+const PH=['Самое важное дело дня','Второе по важности','Третье'];
+const MAXMOVES=7, MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+document.querySelectorAll('.mic').forEach(b=>b.innerHTML=MIC);
+
+let cur=new Date(); cur.setHours(12,0,0,0);
+let day=blank();
+let cfg=Object.assign({habits:['Вода 2 л','Зарядка','Чтение 20 минут','Прогулка','Сон до 23:00'],goal:''},lsGet('settings')||{});
+let tasks=lsGet('tasks')||{};
+let editH=false, undo=null, draft=[], per=7;
+
+// ---------- storage (this device only) ----------
+function save(){const k=key(cur);day.date=k;lsSet(k,day);progress()}
+const saveCfg=()=>lsSet('settings',cfg);
+function putTask(t){tasks[t.id]=t;lsSet('tasks',tasks)}
+function delTask(id){delete tasks[id];lsSet('tasks',tasks)}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function addTask(t,time){putTask({id:newId(),t,time:time||'',date:key(cur),d:false,doneAt:'',moves:0,inbox:false,c:Date.now()})}
+
+// undone tasks from past days move to today; after 7 moves they go to «Разобрать»
+function rollover(){
+  const td=today(); let ch=false;
+  for(const t of Object.values(tasks))if(!t.d&&!t.inbox&&t.date<td){
+    t.date=td; t.moves=(t.moves||0)+1; if(t.moves>MAXMOVES)t.inbox=true; ch=true;
+  }
+  if(ch){lsSet('tasks',tasks);render()}
+}
+function open(){day=fill(lsGet(key(cur)));render()}
+
+// ---------- render ----------
+const byTime=(a,b)=>((a.time||'z')>(b.time||'z'))-((a.time||'z')<(b.time||'z'))||(a.c||0)-(b.c||0);
+function dayTasks(k){const td=today();return Object.values(tasks).filter(t=>!t.inbox&&(t.date===k||(k===td&&!t.d&&t.date<k))).sort(byTime)}
+const mv=t=>t.moves?`<span class="mv${t.moves>=3?' hot':''}" title="Переезжала ${t.moves} раз">×${t.moves}</span>`:'';
+function render(){
+  const k=key(cur), isToday=k===today();
+  $('#wd').textContent=cur.toLocaleDateString('ru-RU',{weekday:'long'});
+  $('#dt').textContent=cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+(isToday?' · сегодня':'');
+  $('#today').hidden=isToday;
+  $('#top').innerHTML=day.top.map((t,i)=>`<li class="${day.topDone[i]?'done':''}"><label class="ck"><input type="checkbox" data-ti="${i}" ${day.topDone[i]?'checked':''} aria-label="Выполнено"></label><input class="tx" data-top="${i}" value="${esc(t)}" placeholder="${PH[i]}" aria-label="Главное дело ${i+1}"></li>`).join('');
+  const ts=dayTasks(k);
+  $('#tasks').innerHTML=ts.length?ts.map(t=>`<li class="${t.d?'done':''}"><label class="ck"><input type="checkbox" data-tk="${esc(t.id)}" ${t.d?'checked':''} aria-label="Выполнено"></label>${t.time?`<span class="time">${esc(t.time)}</span>`:''}<span class="t">${esc(t.t)}</span>${mv(t)}<button class="x" data-del="${esc(t.id)}" aria-label="Удалить">×</button></li>`).join('')
+    :'<li class="empty">Пусто. Выгрузите сюда всё, что держите в голове.</li>';
+  const ib=Object.values(tasks).filter(t=>t.inbox&&!t.d).sort((a,b)=>b.moves-a.moves);
+  $('#inboxBox').hidden=!ib.length; $('#inboxSum').textContent='Разобрать · '+ib.length;
+  $('#inbox').innerHTML=ib.map(t=>`<li><span class="t">${esc(t.t)}</span>${mv(t)}<button class="back" data-back="${esc(t.id)}">В план</button><button class="x" data-del="${esc(t.id)}" aria-label="Удалить">×</button></li>`).join('');
+  const sel=$('#ftask');
+  if(document.activeElement!==sel){
+    const v=sel.value, o=[...new Set(['',...day.top.filter(s=>s.trim()),...ts.filter(t=>!t.d).map(t=>t.t)])];
+    sel.innerHTML=o.map(x=>`<option value="${esc(x)}">${x?esc(x):'Над чем работаю? (необязательно)'}</option>`).join('');
+    sel.value=o.includes(v)?v:'';
+  }
+  const lg=[...(day.note?[{at:'итог',t:day.note,n:1}]:[]),...day.log.map((l,i)=>({...l,i}))];
+  $('#log').innerHTML=lg.length?lg.map(l=>`<li><span class="time">${esc(l.at)}</span><span class="t">${esc(l.t)}</span><button class="x" data-ldel="${l.n?'note':l.i}" aria-label="Удалить запись">×</button></li>`).join('')
+    :'<li class="empty">Записей пока нет.</li>';
+  if(document.activeElement!==$('#goal'))$('#goal').value=cfg.goal||'';
+  renderH(); renderF(); progress();
+}
+function renderH(){
+  $('#habits').innerHTML=cfg.habits.map((h,i)=>`<button class="chip" data-h="${i}" aria-pressed="${!!day.habits[h]}"${editH?` aria-label="Удалить привычку ${esc(h)}"`:''}>${esc(h)}${editH?' ×':''}</button>`).join('');
+  $('#hadd').hidden=!editH; $('#hedit').textContent=editH?'Готово':'Изменить';
+}
+function renderF(){$('#fcount').textContent=day.focus;$('#tom').innerHTML='<i></i>'.repeat(Math.min(day.focus,24))}
+function progress(){
+  const it=[...day.top.flatMap((t,i)=>t.trim()?[day.topDone[i]]:[]),...dayTasks(key(cur)).map(t=>t.d)];
+  const n=it.filter(Boolean).length, p=it.length?Math.round(n/it.length*100):0;
+  $('#bar').style.width=p+'%';
+  $('#pct').textContent=it.length?`Сделано ${n} из ${it.length} · ${p}%`:'План на день пока пуст';
+}
+function toast(t,canUndo){$('#tmsg').textContent=t;$('#undo').hidden=!canUndo;$('#toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').hidden=true},5000)}
+
+// ---------- voice: the browser's own speech recognition (hidden where missing; the keyboard mic still works) ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, dTarget=null, dBase='';
+if(SR)document.body.classList.add('hasmic');
+function micUI(){document.querySelectorAll('.mic').forEach(b=>{const on=!!rec&&dTarget&&dTarget.id===b.dataset.mic;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+function mic(b){
+  if(rec){rec.stop();return}
+  const inp=$('#'+b.dataset.mic); dTarget=inp; dBase=inp.value.trim()?inp.value.trim()+' ':'';
+  rec=new SR(); rec.lang='ru-RU'; rec.interimResults=true; rec.continuous=true;
+  rec.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;inp.value=dBase+s;fire(inp)};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){document.body.classList.remove('hasmic');toast('Нет доступа к микрофону — используйте микрофон на клавиатуре',false)}};
+  rec.onend=()=>{rec=null;dTarget=null;micUI()};
+  try{rec.start()}catch(e){rec=null}
+  micUI();
+}
+const fire=el=>el.dispatchEvent(new Event('input',{bubbles:true}));
+const stopMic=()=>{if(rec)rec.stop()};
+
+// ---------- split dictated text into tasks, on this device ----------
+const SEP=/\s*(?:[\n;.!?]+|,\s*(?:а\s+|и\s+)?(?:потом|затем|ещё|еще|также|после этого)?|\s(?:а потом|и потом|потом|затем|после этого|а ещё|а еще|и ещё|и еще|также)\s)\s*/i;
+function parse(text){
+  return text.split(SEP).map(s=>s.trim()).filter(s=>s.length>1).map(s=>{
+    let time='';
+    s=s.replace(/(?:^|\s)(?:в|к)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*(?:час(?:а|ов)?|ч\.?))?(?:\s*(утра|дня|вечера))?(?=\s|$)/i,(m,h,mi,part)=>{
+      h=+h; if(h>23)return m; if((part==='дня'||part==='вечера')&&h<12)h+=12;
+      time=pad(h)+':'+(mi||'00'); return ' ';
+    }).replace(/\s+/g,' ').trim();
+    return {t:s.charAt(0).toUpperCase()+s.slice(1),time};
+  }).filter(x=>x.t);
+}
+function updSplit(){$('#split').hidden=parse($('#nt').value).length<2}
+function split(){stopMic();draft=parse($('#nt').value);renderDraft()}
+function renderDraft(){
+  $('#draft').hidden=!draft.length;
+  $('#dlist').innerHTML=draft.map((d,i)=>`<li>${d.time?`<span class="time">${esc(d.time)}</span>`:''}<input class="tx" data-dr="${i}" value="${esc(d.t)}" aria-label="Задача ${i+1}"><button class="x" data-dx="${i}" aria-label="Убрать">×</button></li>`).join('');
+  $('#dsave').textContent='Сохранить '+draft.length;
+}
+
+// ---------- summary for a period, built from the planner's own records ----------
+function gather(p){
+  const end=new Date(); end.setHours(12,0,0,0); const st=new Date(end); st.setDate(st.getDate()-p+1);
+  const a=key(st), b=key(end), days={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i).slice(P.length);if(/^\d{4}-\d\d-\d\d$/.test(k)&&k>=a&&k<=b)days[k]=fill(lsGet(k))}}catch(e){}
+  if(key(cur)>=a&&key(cur)<=b)days[key(cur)]=fill(day);
+  const T=Object.values(tasks), mins={}; let focus=0, topSet=0, topDone=0;
+  for(const d of Object.values(days)){
+    focus+=d.focus||0;
+    for(const [l,m] of Object.entries(d.fmin||{}))mins[l||'Без задачи']=(mins[l||'Без задачи']||0)+m;
+    d.top.forEach((t,i)=>{if(t.trim()){topSet++;if(d.topDone[i])topDone++}});
+  }
+  const nd=Math.max(1,Object.keys(days).length);
+  const habits=cfg.habits.map(h=>[h,Math.round(Object.values(days).filter(d=>d.habits&&d.habits[h]).length/nd*100)]);
+  return {days,mins,focus,topSet,topDone,habits,
+    done:T.filter(t=>t.d&&t.doneAt>=a&&t.doneAt<=b),
+    stuck:T.filter(t=>!t.d&&(t.moves||0)>=3).sort((x,y)=>y.moves-x.moves),
+    inbox:T.filter(t=>t.inbox&&!t.d)};
+}
+const hrs=m=>m>=60?(Math.round(m/6)/10).toString().replace('.',',')+' ч':m+' мин';
+const words=s=>String(s).toLowerCase().match(/[а-яёa-z0-9]{4,}/g)||[];
+function stats(){
+  const g=gather(per), mx=Math.max(1,...Object.values(g.mins)), total=Object.values(g.mins).reduce((a,b)=>a+b,0);
+  const bars=Object.entries(g.mins).sort((x,y)=>y[1]-x[1]).slice(0,6);
+  const L=(h,a)=>a.length?`<h3>${h}</h3><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+  // time on the goal: focus sessions whose task shares a word stem with the goal
+  const gw=words(cfg.goal).map(w=>w.slice(0,5));
+  const onGoal=gw.length?Object.entries(g.mins).filter(([l])=>words(l).some(w=>gw.includes(w.slice(0,5)))).reduce((a,[,m])=>a+m,0):null;
+  const moving=g.done.slice(-5).reverse().map(t=>esc(t.t));
+  if(g.done.length>5)moving.push(`и ещё ${g.done.length-5}`);
+  const stuck=g.stuck.slice(0,4).map(t=>`${esc(t.t)} — переезжала ${t.moves} раз`);
+  if(g.inbox.length)stuck.push(`${g.inbox.length} в «Разобрать»: верните в план или удалите`);
+  const leaks=[];
+  if(total&&onGoal!==null)leaks.push(`На главную цель — ${hrs(onGoal)} из ${hrs(total)} фокуса (${Math.round(onGoal/total*100)}%)`);
+  if(bars[0]&&total)leaks.push(`Больше всего времени: ${esc(bars[0][0])} — ${hrs(bars[0][1])}`);
+  if(g.topSet)leaks.push(`Главные дела закрыты на ${Math.round(g.topDone/g.topSet*100)}% (${g.topDone} из ${g.topSet})`);
+  const next=[];
+  if(g.stuck[0])next.push(`«${esc(g.stuck[0].t)}» висит дольше всего: разбейте на шаг на 15 минут и сделайте его первым — или удалите`);
+  if(!cfg.goal)next.push('Впишите главную цель — сводка покажет, сколько времени уходит на неё');
+  else if(total&&onGoal/total<.3)next.push('На цель уходит меньше трети фокуса: завтра поставьте дело по цели первым из трёх главных');
+  if(g.topSet&&g.topDone/g.topSet<.5)next.push('Главных дел закрыто меньше половины: ставьте одно главное, а не три');
+  if(!g.focus)next.push('Начинайте день с одной фокус-сессии в 25 минут');
+  const weak=g.habits.filter(h=>h[1]<50).sort((a,b)=>a[1]-b[1])[0];
+  if(weak&&per>1)next.push(`Привычка «${esc(weak[0])}» — ${weak[1]}% дней: привяжите её к делу, которое делаете каждый день`);
+  $('#stats').innerHTML=`<div class="stats"><div><b>${g.done.length}</b>задач сделано</div><div><b>${hrs(g.focus*25)}</b>в фокусе</div><div><b>${g.stuck.length}</b>переезжают 3+ раз</div><div><b>${g.inbox.length}</b>в «Разобрать»</div></div>`
+   +`<h3>На что ушло время</h3>`+(bars.length?bars.map(([l,m])=>`<div class="br"><span>${esc(l)}</span><b>${hrs(m)}</b><i style="width:${Math.max(3,m/mx*100)}%"></i></div>`).join('')
+     :'<p class="hint">Выбирайте задачу в фокус-таймере — здесь появится, куда уходит время.</p>')
+   +`<div class="rep">${L('Что двигается',moving)}${L('Что стоит на месте',stuck)}${L('Где утекает время',leaks)}${L('Что делать дальше',next.slice(0,3))}</div>`
+   +(per>1&&cfg.habits.length?`<h3>Привычки</h3>`+g.habits.map(([h,p])=>`<div class="br"><span>${esc(h)}</span><b>${p}%</b><i style="width:${Math.max(3,p)}%"></i></div>`).join(''):'');
+}
+
+// ---------- focus timer: 25/5, counted by end time so a locked screen doesn't stall it ----------
+const W=25*60,B=5*60; let mode='work',left=W,end=0,iv=0,ac=null;
+function tdraw(){
+  $('#clock').textContent=pad(Math.floor(left/60))+':'+pad(left%60);
+  $('#tmode').textContent=mode==='work'?'25 минут на одно дело, телефон экраном вниз':'Перерыв 5 минут — встаньте и подвигайтесь';
+  $('#tgo').textContent=end?'Пауза':left<(mode==='work'?W:B)?'Продолжить':mode==='work'?'Старт':'Начать перерыв';
+  $('#s-focus').classList.toggle('focus',!!end&&mode==='work');
+}
+function beep(){try{[0,.35].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function ttick(){
+  if(!end)return;
+  left=Math.max(0,Math.ceil((end-Date.now())/1000));
+  if(!left){
+    end=0; clearInterval(iv); beep();
+    // shortcut: the session is counted on the day that is open when it ends
+    if(mode==='work'){const l=$('#ftask').value;day.focus++;day.fmin[l]=(day.fmin[l]||0)+25;save();renderF();mode='break';left=B;toast('Сессия завершена — перерыв!',false)}
+    else{mode='work';left=W;toast('Перерыв окончен',false)}
+  }
+  tdraw();
+}
+function tgo(){
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));end=0;clearInterval(iv)}
+  else{end=Date.now()+left*1000;iv=setInterval(ttick,500)}
+  tdraw();
+}
+function treset(){end=0;clearInterval(iv);mode='work';left=W;tdraw()}
+
+// ---------- backup ----------
+function exportData(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P))data[k]=localStorage.getItem(k)}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'planner',v:1,data})],{type:'application/json'}));
+  a.download='ежедневник-'+today()+'.json'; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function importData(f){
+  try{
+    const j=JSON.parse(await f.text());
+    if(!j||j.app!=='planner'||typeof j.data!=='object')throw 0;
+    const ks=Object.keys(j.data).filter(k=>k.startsWith(P)&&typeof j.data[k]==='string');
+    if(!confirm(`Заменить данные на этом телефоне копией (${ks.length} записей)?`))return;
+    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k.startsWith(P))localStorage.removeItem(k)}
+    for(const k of ks)localStorage.setItem(k,j.data[k]);
+    location.reload();
+  }catch(e){toast('Это не копия ежедневника',false)}
+}
+
+// ---------- events ----------
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.ti!=null){day.topDone[+el.dataset.ti]=el.checked;save();render()}
+  else if(el.dataset.tk!=null){const t=tasks[el.dataset.tk];if(t){t.d=el.checked;t.doneAt=el.checked?today():'';if(el.checked&&t.date<today())t.date=today();putTask(t);render()}}
+  else if(el.id==='goal'){cfg.goal=el.value.trim();saveCfg();stats()}
+  else if(el.id==='imp'&&el.files[0]){importData(el.files[0]);el.value=''}
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.top!=null){day.top[+el.dataset.top]=el.value;save()}
+  else if(el.dataset.dr!=null){draft[+el.dataset.dr].t=el.value}
+  else if(el.id==='nt')updSplit();
+});
+$('#add').addEventListener('submit',e=>{
+  e.preventDefault(); stopMic();
+  const t=$('#nt').value.trim(); if(!t)return;
+  addTask(t,$('#ntm').value); $('#nt').value=''; $('#ntm').value=''; updSplit(); render(); $('#nt').focus();
+});
+$('#logf').addEventListener('submit',e=>{
+  e.preventDefault(); stopMic();
+  const t=$('#lt').value.trim(); if(!t)return;
+  day.log.push({at:nowHM(),t}); $('#lt').value=''; save(); render();
+});
+$('#hadd').addEventListener('submit',e=>{
+  e.preventDefault(); const h=$('#nh').value.trim(); if(!h||cfg.habits.includes(h))return;
+  cfg.habits.push(h); $('#nh').value=''; saveCfg(); renderH(); $('#nh').focus();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.classList.contains('mic'))mic(b);
+  else if(b.dataset.del!=null){const t=tasks[b.dataset.del];if(!t)return;delTask(t.id);undo={t};render();toast('Удалено: '+t.t,true)}
+  else if(b.dataset.back!=null){const t=tasks[b.dataset.back];if(t){t.inbox=false;t.moves=0;t.date=today();putTask(t);render();toast('Вернул в план на сегодня',false)}}
+  else if(b.dataset.ldel!=null){const i=b.dataset.ldel;if(i==='note')day.note='';else day.log.splice(+i,1);save();render()}
+  else if(b.dataset.h!=null){
+    const i=+b.dataset.h, h=cfg.habits[i];
+    if(editH){cfg.habits.splice(i,1);saveCfg()}else{day.habits[h]=!day.habits[h];save()}
+    renderH();
+  }
+  else if(b.dataset.dx!=null){draft.splice(+b.dataset.dx,1);renderDraft()}
+  else if(b.dataset.p){per=+b.dataset.p;document.querySelectorAll('#per button').forEach(x=>x.setAttribute('aria-pressed',x===b));stats()}
+  else if(b.id==='undo'){if(undo){putTask(undo.t);render()}undo=null;$('#toast').hidden=true}
+  else if(b.id==='prev'||b.id==='next'){cur.setDate(cur.getDate()+(b.id==='next'?1:-1));open()}
+  else if(b.id==='today'){cur=new Date();cur.setHours(12,0,0,0);open()}
+  else if(b.id==='hedit'){editH=!editH;renderH()}
+  else if(b.id==='split')split();
+  else if(b.id==='dsave'){const n=draft.filter(d=>d.t.trim());n.forEach(d=>addTask(d.t.trim(),d.time));toast('Добавлено задач: '+n.length,false);draft=[];$('#nt').value='';updSplit();renderDraft();render()}
+  else if(b.id==='dcancel'){draft=[];renderDraft()}
+  else if(b.id==='exp')exportData();
+  else if(b.id==='impb')$('#imp').click();
+  else if(b.id==='tgo')tgo();
+  else if(b.id==='treset')treset();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollover();ttick();render();stats()}});
+setInterval(rollover,60000);
+
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+$('#install').hidden=standalone||!/iPhone|iPad/.test(navigator.userAgent);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+rollover(); open(); tdraw(); stats();
+
+// self-check of the task splitter
+console.assert(JSON.stringify(parse('позвонить в банк в 10, потом купить корм коту. Записать рилс в 3 дня'))===JSON.stringify([{t:'Позвонить в банк',time:'10:00'},{t:'Купить корм коту',time:''},{t:'Записать рилс',time:'15:00'}]),'parse',parse('позвонить в банк в 10, потом купить корм коту. Записать рилс в 3 дня'));
+}
+</script>
+</body></html>
